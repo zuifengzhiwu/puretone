@@ -19,47 +19,108 @@ html.tv-mode .tablet-sidebar nav button:focus {
   background: var(--bg-subtle);
 }
 
-/* Android TV panels report 1920x1080 physical but only 960x540 CSS (@2x density). */
+/* ---------- TV layout ----------
+ * Keep one nav set and one login entry; shrink chrome so artwork/lyrics use the space.
+ * Scoped to html.tv-mode; phones/tablets are unaffected.
+ */
 @media (min-width: 720px) {
+  /* One nav set: left sidebar. Hide the duplicate bottom capsule + veil. */
+  html.tv-mode .tabbar-holder,
+  html.tv-mode .bottom-veil {
+    display: none !important;
+  }
+
+  /* One login entry: sidebar avatar. Hide sticky-header avatar. */
+  html.tv-mode .sticky-bar .avatar-btn {
+    display: none !important;
+  }
+
+  /* Hide the home login banner. */
+  html.tv-mode .px-5.mt-2.mb-3 {
+    display: none !important;
+  }
+
+  /* Compact left sidebar. */
   html.tv-mode .tablet-sidebar {
-    width: 240px;
+    width: 176px;
+  }
+
+  html.tv-mode .tablet-sidebar nav {
+    padding-left: 8px;
+    padding-right: 8px;
   }
 
   html.tv-mode .tablet-sidebar nav button {
-    height: 52px;
-    font-size: 17px;
-    border-radius: 16px;
+    height: 40px;
+    font-size: 14px;
+    border-radius: 12px;
+    gap: 10px;
+    padding-left: 10px;
+    padding-right: 10px;
   }
 
   html.tv-mode .tablet-sidebar nav button svg {
-    width: 24px;
-    height: 24px;
+    width: 19px;
+    height: 19px;
   }
 
+  html.tv-mode .tablet-sidebar .avatar-btn {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* Slim bottom player: thin strip pinned to the bottom edge. */
   html.tv-mode .mini-holder {
-    max-width: 680px;
-    bottom: calc(var(--safe-bottom) + 16px);
+    max-width: none;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    padding: 0 !important;
+  }
+
+  html.tv-mode .mini-holder .mini-pill,
+  html.tv-mode .mini-holder [class*="lg-capsule"] {
+    max-width: none !important;
+    width: 100% !important;
+    border-radius: 0 !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 10px !important;
+  }
+
+  html.tv-mode .mini-holder button {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+  }
+
+  html.tv-mode .mini-holder button svg {
+    width: 14px;
+    height: 14px;
   }
 }
 
 @media (min-width: 1280px) {
   html.tv-mode .tablet-sidebar {
-    width: 300px;
+    width: 220px;
   }
 
   html.tv-mode .tablet-sidebar nav button {
-    height: 64px;
-    font-size: 19px;
-    border-radius: 18px;
+    height: 48px;
+    font-size: 16px;
+    border-radius: 14px;
   }
 
   html.tv-mode .tablet-sidebar nav button svg {
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
   }
 
-  html.tv-mode .mini-holder {
-    max-width: 900px;
-    bottom: calc(var(--safe-bottom) + 24px);
+  html.tv-mode .mini-holder .mini-pill,
+  html.tv-mode .mini-holder [class*="lg-capsule"] {
+    height: 36px !important;
+    min-height: 36px !important;
   }
 }
