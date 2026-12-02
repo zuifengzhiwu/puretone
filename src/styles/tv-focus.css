@@ -1,0 +1,30 @@
+/* Android TV / D-pad focus layer. Loaded only in the TV fork. */
+html.tv-mode button:focus-visible,
+html.tv-mode a[href]:focus-visible,
+html.tv-mode [tabindex]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(52, 86, 190, 0.28);
+}
+
+@media (min-width: 1280px) {
+  html.tv-mode .tablet-sidebar {
+    width: 300px;
+  }
+
+  html.tv-mode .tablet-sidebar nav button {
+    height: 64px;
+    font-size: 19px;
+    border-radius: 18px;
+  }
+
+  html.tv-mode .tablet-sidebar nav button svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  html.tv-mode .mini-holder {
+    max-width: 900px;
+    bottom: calc(var(--safe-bottom) + 24px);
+  }
+}
