@@ -32,7 +32,9 @@ function rectOf(element: HTMLElement): DOMRect {
 /** Only focus elements that are actually rendered (may live inside a scroll container). */
 function isVisible(element: HTMLElement): boolean {
   const rect = rectOf(element);
-  if (rect.width <= 0 || rect.height <= 0 || element.offsetParent === null) return false;
+  // position:fixed elements have offsetParent === null, so never use it to
+  // decide visibility. A zero-size rect already covers display:none subtrees.
+  if (rect.width <= 0 || rect.height <= 0) return false;
   if (element.closest('.tabbar-holder, .bottom-veil')) return false;
   const style = window.getComputedStyle(element);
   if (style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0') return false;
@@ -53,9 +55,15 @@ function collectFocusable(): HTMLElement[] {
 
 /** The topmost open sheet/modal. While it is open, D-pad focus must stay inside it. */
 function topOverlay(): HTMLElement | null {
-  const overlays = Array.from(document.querySelectorAll<HTMLElement>('.lg-scrim')).filter(
-    (el) => el.offsetParent !== null,
-  );
+  // Sheets are position:fixed => offsetParent is always null. Use rendered
+  // geometry instead, otherwise no overlay is ever detected and D-pad focus
+  // stays on the page behind the login sheet.
+  const overlays = Array.from(document.querySelectorAll<HTMLElement>('.lg-scrim')).filter((el) => {
+    const rect = el.getBoundingClientRect();
+    const style = window.getComputedStyle(el);
+    return rect.width > 0 && rect.height > 0 && style.display !== 'none' &&
+      style.visibility !== 'hidden' && style.opacity !== '0';
+  });
   return overlays.length > 0 ? overlays[overlays.length - 1] : null;
 }
 
