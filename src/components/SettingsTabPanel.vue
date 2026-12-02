@@ -428,7 +428,7 @@ async function handleRestoreBackup() {
   }
 }
 
-async function handleCheckUpdate() {
+async function handleCheckUpdate() { if (typeof document !== 'undefined' && (document.documentElement.classList.contains('tv-mode') || (window.matchMedia('(min-width: 720px) and (orientation: landscape)').matches && !window.matchMedia('(pointer: fine)').matches))) { ui.showToast('TV 版本请通过电视桌面图标手动更新', 3200); return; }
   if (checkingUpdate.value) return;
   echoSystem.haptic('light');
   checkingUpdate.value = true;
