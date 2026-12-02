@@ -51,6 +51,14 @@ function collectFocusable(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(isVisible);
 }
 
+/** The topmost open sheet/modal. While it is open, D-pad focus must stay inside it. */
+function topOverlay(): HTMLElement | null {
+  const overlays = Array.from(document.querySelectorAll<HTMLElement>('.lg-scrim')).filter(
+    (el) => el.offsetParent !== null,
+  );
+  return overlays.length > 0 ? overlays[overlays.length - 1] : null;
+}
+
 function inSidebar(element: HTMLElement): boolean {
   return Boolean(element.closest('.tablet-sidebar'));
 }
@@ -60,58 +68,43 @@ function centerOf(element: HTMLElement): { x: number; y: number } {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
-/**
- * Pick the best neighbour in the requested direction.
- * - The candidate must be meaningfully ahead along the axis (> 8px).
- * - Heavy penalty for sideways drift so we move along rows/columns instead of
- *   jumping from the sidebar straight to the far-away avatar button.
- * - A small bonus for vertical/horizontal alignment keeps navigation intuitive.
- */
 function focusNext(dx: number, dy: number): void {
   const items = collectFocusable();
   if (items.length === 0) return;
 
+  const overlay = topOverlay();
+  const pool = overlay
+    ? items.filter((el) => overlay.contains(el))
+    : items.filter((el) => !el.closest('.lg-scrim'));
+  if (pool.length === 0) return;
+
   const active = document.activeElement;
-  const current = active instanceof HTMLElement && items.includes(active) ? active : items[0];
+  const current = active instanceof HTMLElement && pool.includes(active) ? active : pool[0];
   const origin = centerOf(current);
   const originRect = rectOf(current);
-
-  // Left/Right crossing the sidebar boundary should enter/leave the content
-  // pane, not bounce onto the avatar button that sits above the nav buttons.
-  const currentInSidebar = inSidebar(current);
-  let candidates = items;
-  if (dx !== 0) {
-    const crossToContent = currentInSidebar && dx > 0;
-    const crossToSidebar = !currentInSidebar && dx < 0;
-    if (crossToContent || crossToSidebar) {
-      candidates = items.filter((item) => inSidebar(item) === crossToSidebar);
-      if (candidates.length === 0) candidates = items;
-    }
-  }
 
   let best: HTMLElement | null = null;
   let bestScore = Number.POSITIVE_INFINITY;
 
-  for (const item of candidates) {
+  for (const item of pool) {
     if (item === current) continue;
     const point = centerOf(item);
     const diffX = point.x - origin.x;
     const diffY = point.y - origin.y;
 
     const along = dx !== 0 ? diffX * dx : diffY * dy;
-    if (along <= 8) continue;
+    if (along <= 4) continue;
 
     const across = dx !== 0 ? Math.abs(diffY) : Math.abs(diffX);
     const originSpan = dx !== 0 ? originRect.height : originRect.width;
     const itemSpan = dx !== 0 ? rectOf(item).height : rectOf(item).width;
-    const tolerance = Math.max(originSpan, itemSpan) * 0.75;
+    const tolerance = Math.max(originSpan, itemSpan) * 1.1;
+    const penalty = across > tolerance ? (across - tolerance) * 2 : across * 0.8;
 
-    // Anything beyond the alignment tolerance is a far-off sideways jump.
-    const penalty = across > tolerance ? (across - tolerance) * 6 : across * 1.5;
-    // Off-screen targets are a fallback for long lists inside scroll containers:
-    // focus + scrollIntoView will bring them into view, but they never steal focus
-    // from a valid on-screen neighbour.
-    const score = along + penalty + (isInViewport(item) ? 0 : 2000);
+    // Sidebar crossing is a gentle preference, never a hard filter: content rows
+    // must still allow left/right movement between sibling cards.
+    const score = along + penalty + (isInViewport(item) ? 0 : 1200) +
+      (inSidebar(current) !== inSidebar(item) ? 120 : 0);
 
     if (score < bestScore) {
       bestScore = score;
@@ -130,12 +123,44 @@ function onKeyDown(event: KeyboardEvent): void {
 
   const target = event.target;
   if (target instanceof HTMLElement) {
-    if (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+    if (target.isContentEditable) return;
+    const tag = target.tagName;
+    // Keep Left/Right for the text caret inside inputs, but allow Up/Down to leave.
+    if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && direction[0] !== 0) return;
+  }
+
+  // When a sheet/modal just opened, the first D-pad press enters it instead of
+  // wandering around the page behind it.
+  const overlay = topOverlay();
+  if (overlay) {
+    const active = document.activeElement;
+    if (!(active instanceof Node && overlay.contains(active))) {
+      event.preventDefault();
+      const first = collectFocusable().find((el) => overlay.contains(el));
+      first?.focus({ preventScroll: true });
+      return;
+    }
   }
 
   if (collectFocusable().length === 0) return;
   event.preventDefault();
   focusNext(direction[0], direction[1]);
+}
+
+/** Re-prime focus after route changes so each new page is immediately navigable. */
+function watchRoute(): void {
+  let last = window.location.hash;
+  const reprime = () => {
+    if (window.location.hash === last) return;
+    last = window.location.hash;
+    window.setTimeout(() => {
+      if (topOverlay()) return;
+      const nav = document.querySelector<HTMLElement>('.tablet-sidebar nav button');
+      if (nav) nav.focus({ preventScroll: true });
+    }, 450);
+  };
+  window.addEventListener('hashchange', reprime);
+  window.addEventListener('popstate', reprime);
 }
 
 function primeInitialFocus(): void {
@@ -159,5 +184,6 @@ export function installTvFocus(): void {
   installed = true;
   document.documentElement.classList.add('tv-mode');
   window.addEventListener('keydown', onKeyDown, true);
+  watchRoute();
   primeInitialFocus();
 }
