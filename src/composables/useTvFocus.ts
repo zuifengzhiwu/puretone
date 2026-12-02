@@ -131,7 +131,7 @@ function focusNext(dx: number, dy: number): void {
 
   if (!best) return;
   best.focus({ preventScroll: false });
-  best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
 }
 
 function onKeyDown(event: KeyboardEvent): void {
