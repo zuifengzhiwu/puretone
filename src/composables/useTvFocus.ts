@@ -29,19 +29,22 @@ function rectOf(element: HTMLElement): DOMRect {
   return element.getBoundingClientRect();
 }
 
-/** Only focus what is actually painted inside the current viewport. */
+/** Only focus elements that are actually rendered (may live inside a scroll container). */
 function isVisible(element: HTMLElement): boolean {
   const rect = rectOf(element);
   if (rect.width <= 0 || rect.height <= 0 || element.offsetParent === null) return false;
   if (element.closest('.tabbar-holder, .bottom-veil')) return false;
   const style = window.getComputedStyle(element);
   if (style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0') return false;
+  return true;
+}
 
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+/** Prefer targets already on screen; off-screen ones are a fallback for scrolling lists. */
+function isInViewport(element: HTMLElement): boolean {
+  const rect = rectOf(element);
   const centerX = rect.left + rect.width / 2;
   const centerY = rect.top + rect.height / 2;
-  return centerX >= 0 && centerX <= vw && centerY >= 0 && centerY <= vh;
+  return centerX >= 0 && centerX <= window.innerWidth && centerY >= 0 && centerY <= window.innerHeight;
 }
 
 function collectFocusable(): HTMLElement[] {
@@ -105,7 +108,10 @@ function focusNext(dx: number, dy: number): void {
 
     // Anything beyond the alignment tolerance is a far-off sideways jump.
     const penalty = across > tolerance ? (across - tolerance) * 6 : across * 1.5;
-    const score = along + penalty;
+    // Off-screen targets are a fallback for long lists inside scroll containers:
+    // focus + scrollIntoView will bring them into view, but they never steal focus
+    // from a valid on-screen neighbour.
+    const score = along + penalty + (isInViewport(item) ? 0 : 2000);
 
     if (score < bestScore) {
       bestScore = score;
