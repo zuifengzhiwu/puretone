@@ -35,7 +35,10 @@ function isVisible(element: HTMLElement): boolean {
   // position:fixed elements have offsetParent === null, so never use it to
   // decide visibility. A zero-size rect already covers display:none subtrees.
   if (rect.width <= 0 || rect.height <= 0) return false;
-  if (element.closest('.tabbar-holder, .bottom-veil')) return false;
+  // Persistent chrome sits visually on top of scrolling lists; if it stays in
+  // the focus pool it interrupts list navigation (jump to mini player, then
+  // snap back to the top of the list).
+  if (element.closest('.tabbar-holder, .bottom-veil, .mini-holder')) return false;
   const style = window.getComputedStyle(element);
   if (style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0') return false;
   return true;
@@ -107,7 +110,13 @@ function focusNext(dx: number, dy: number): void {
     const originSpan = dx !== 0 ? originRect.height : originRect.width;
     const itemSpan = dx !== 0 ? rectOf(item).height : rectOf(item).width;
     const tolerance = Math.max(originSpan, itemSpan) * 1.1;
-    const penalty = across > tolerance ? (across - tolerance) * 2 : across * 0.8;
+    // A sibling in the same row/column must always win over something in a
+    // different row. Previously a small along-distance into a lower element
+    // (e.g. a chart next to a tab row) beat the real next tab. Make crossing
+    // the perpendicular axis expensive enough that same-line targets win.
+    const penalty = across > tolerance
+      ? 600 + (across - tolerance) * 3
+      : across * 0.8;
 
     // Sidebar crossing is a gentle preference, never a hard filter: content rows
     // must still allow left/right movement between sibling cards.
