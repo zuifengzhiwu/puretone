@@ -20,6 +20,10 @@ import com.xhd2005.puretone.plugins.EchoSystemPlugin
 
 class MainActivity : BridgeActivity() {
 
+    /** Android TV / Leanback panel: landscape UI, and no background playback. */
+    private val isTvDevice: Boolean
+        get() = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Strictly allow WebView remote debugging in Debug builds only (never leak tokens in Release)
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
@@ -29,7 +33,7 @@ class MainActivity : BridgeActivity() {
         super.onCreate(savedInstanceState)
 
         // Android TV: manifest keeps the portrait gate for phones; force landscape at runtime on TV.
-        if (packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+        if (isTvDevice) {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         }
 
@@ -96,13 +100,22 @@ class MainActivity : BridgeActivity() {
     override fun onPause() {
         super.onPause()
         DesktopLyricsOverlayManager.setAppInForeground(applicationContext, false)
-        // Keep lightweight WebView JS timers alive while music is actively playing in background
-        // (e.g. screen-off pocket playback during cycling) so upcoming tracks keep pre-resolving.
-        if (EchoPlaybackService.isActivelyPlaying()) {
+        // Only phones keep lightweight WebView JS timers alive for pocket background playback.
+        // On Android TV the user explicitly does not want audio continuing after leaving the app.
+        if (!isTvDevice && EchoPlaybackService.isActivelyPlaying()) {
             try {
                 bridge?.webView?.resumeTimers()
             } catch (_: Exception) {
             }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // TV: pressing Home / leaving the launcher stops audio instead of playing in background.
+        // Phones keep their original background-playback behaviour untouched.
+        if (isTvDevice && EchoPlaybackService.isActivelyPlaying()) {
+            EchoPlaybackService.activeService?.pause()
         }
     }
 
