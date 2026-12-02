@@ -1,10 +1,45 @@
 /* Android TV / D-pad focus layer. Loaded only in the TV fork. */
-html.tv-mode button:focus-visible,
-html.tv-mode a[href]:focus-visible,
-html.tv-mode [tabindex]:focus-visible {
+html.tv-mode button:focus,
+html.tv-mode a[href]:focus,
+html.tv-mode [tabindex]:focus {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
   box-shadow: 0 0 0 6px rgba(52, 86, 190, 0.28);
+}
+
+/* Keep the D-pad focus ring visible even when a card uses :focus-visible overrides. */
+html.tv-mode button:focus:not(:focus-visible),
+html.tv-mode a[href]:focus:not(:focus-visible),
+html.tv-mode [tabindex]:focus:not(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+html.tv-mode .tablet-sidebar nav button:focus {
+  background: var(--bg-subtle);
+}
+
+/* Android TV panels report 1920x1080 physical but only 960x540 CSS (@2x density). */
+@media (min-width: 720px) {
+  html.tv-mode .tablet-sidebar {
+    width: 240px;
+  }
+
+  html.tv-mode .tablet-sidebar nav button {
+    height: 52px;
+    font-size: 17px;
+    border-radius: 16px;
+  }
+
+  html.tv-mode .tablet-sidebar nav button svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  html.tv-mode .mini-holder {
+    max-width: 680px;
+    bottom: calc(var(--safe-bottom) + 16px);
+  }
 }
 
 @media (min-width: 1280px) {
