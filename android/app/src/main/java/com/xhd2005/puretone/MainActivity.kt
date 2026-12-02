@@ -1,6 +1,8 @@
 package com.xhd2005.puretone
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
@@ -25,6 +27,11 @@ class MainActivity : BridgeActivity() {
         registerPlugin(EchoPlayerPlugin::class.java)
         registerPlugin(EchoSystemPlugin::class.java)
         super.onCreate(savedInstanceState)
+
+        // Android TV: manifest keeps the portrait gate for phones; force landscape at runtime on TV.
+        if (packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        }
 
         // Edge-to-edge layout for iOS 26 Liquid Glass full-bleed bars & punch-hole safe fullscreen landscape
         WindowCompat.setDecorFitsSystemWindows(window, false)
