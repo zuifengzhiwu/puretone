@@ -115,7 +115,7 @@ function startOnlineServicesOnce() {
 
   // Automatic cold-start update check (queues gracefully behind Splash & Compliance modal)
   setTimeout(async () => {
-    if (!settings.autoCheckUpdate) return;
+    if (document.documentElement.classList.contains('tv-mode') || (window.matchMedia('(min-width: 720px) and (orientation: landscape)').matches && !window.matchMedia('(pointer: fine)').matches)) return; if (!settings.autoCheckUpdate) return;
     try {
       const update = await checkForAppUpdate({
         silent: true,
