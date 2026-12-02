@@ -6,6 +6,18 @@ import { useUiStore } from '@/stores/ui';
 
 const accounts = useAccountsStore();
 const ui = useUiStore();
+
+function onAvatarClick() {
+  // On Android TV, an unauthenticated avatar goes straight to the single login
+  // sheet. Opening the account panel first produced two stacked login UIs.
+  const isTv = document.documentElement.classList.contains('tv-mode');
+  if (isTv && !accounts.isLoggedIn) {
+    ui.accountSheetOpen = false;
+    ui.loginModalOpen = true;
+    return;
+  }
+  ui.openAccountSheet('profile');
+}
 </script>
 
 <template>
@@ -13,7 +25,7 @@ const ui = useUiStore();
     type="button"
     class="avatar-btn am-tap"
     aria-label="个人中心与扩展"
-    @click="ui.openAccountSheet('profile')"
+    @click="onAvatarClick"
   >
     <img
       v-if="accounts.activeAccount?.avatar"
